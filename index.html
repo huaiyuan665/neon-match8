@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>霓虹三消·地狱终章</title>
+    <style>
+        /* ========== 全局样式 ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --neon-cyan: #00f5ff;
+            --neon-pink: #ff6df5;
+            --neon-purple: #c084fc;
+            --neon-blue: #6366f1;
+            --neon-green: #2ed573;
+            --neon-red: #ff4757;
+            --dark-bg: #050210;
+            --card-bg: rgba(20, 10, 40, 0.7);
+            --border-glow: rgba(138, 43, 226, 0.5);
+        }
+
+        body {
+            width: 100%;
+            min-height: 100vh;
+            background: var(--dark-bg);
+            overflow: hidden;
+            touch-action: pan-x pan-y; 
+            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+            position: relative;
+        }
+
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .neon-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 50%, rgba(138, 43, 226, 0.15) 0%, transparent 70%);
+            z-index: 1;
+            pointer-events: none;
+            animation: breathGlow 4s ease-in-out infinite;
+        }
+
+        @keyframes breathGlow {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes borderFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .game-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 12px 16px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            min-height: 100vh;
+        }
+
+        .level-header {
+            width: 100%;
+            text-align: center;
+        }
+
+        .game-title {
+            font-size: 28px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink), var(--neon-purple));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(0, 245, 255, 0.4);
+            letter-spacing: 3px;
+            margin-bottom: 8px;
+        }
+
+        .level-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .level-text {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 8px var(--neon-cyan);
+        }
+
+        .level-progress {
+            width: 65%;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 245, 255, 0.3);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink));
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px var(--neon-cyan);
+        }
+
+        .mission-panel {
+            width: 100%;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 10px 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .mission-title {
+            font-size: 12px;
+            color: var(--neon-purple);
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .mission-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .mission-item {
+            flex: 1;
+            min-width: 45%;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 6px 8px;
+            font-size: 11px;
+            color: #cbbdff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .mission-item.completed {
+            border-color: var(--neon-green);
+            color: var(--neon-green);
+            box-shadow: 0 0 8px rgba(46, 213, 115, 0.3);
+        }
+
+        .data-panel {
+            width: 100%;
+            display: flex;
+            gap: 10px;
+        }
+
+        .data-card {
+            flex: 1;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 10px 5px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .data-label {
+            font-size: 11px;
+            color: #b8a0ff;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .data-value {
+            font-size: 24px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .score { color: var(--neon-cyan); text-shadow: 0 0 8px var(--neon-cyan); }
+        .step { color: var(--neon-pink); text-shadow: 0 0 8px var(--neon-pink); }
+        .combo { color: var(--neon-purple); text-shadow: 0 0 8px var(--neon-purple); }
+
+        .board-wrapper {
+            width: 92vw;
+            max-width: 400px;
+            height: 92vw;
+            max-height: 400px;
+            background: rgba(0, 0, 0, 0.55);
+            border-radius: 24px;
+            padding: 12px;
+            box-shadow: 0 0 40px rgba(138, 43, 226, 0.5);
+            border: 2px solid transparent;
+            background-clip: padding-box;
+            position: relative;
+        }
+
+        .board-wrapper::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 24px;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink), var(--neon-purple), var(--neon-cyan));
+            background-size: 400% 400%;
+            animation: borderFlow 3s ease infinite;
+            z-index: -1;
+            margin: -2px;
+        }
+
+        #gameBoard {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .cell {
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.18), rgba(0,0,0,0.35));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(24px, 7vw, 38px);
+            cursor: pointer;
+            transition: all 0.12s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+            text-shadow: 0 0 8px currentColor;
+            backdrop-filter: blur(3px);
+            position: relative;
+        }
+
+        .cell.selected {
+            background: linear-gradient(145deg, rgba(0, 245, 255, 0.4), rgba(138, 43, 226, 0.6));
+            border: 2px solid var(--neon-cyan);
+            transform: scale(1.08);
+            box-shadow: 0 0 25px var(--neon-cyan);
+            z-index: 10;
+        }
+
+        .cell.locked {
+            background: rgba(0,0,0,0.6);
+            border: 2px solid var(--neon-red);
+        }
+
+        .cell.bomb {
+            border: 2px solid var(--neon-red);
+            box-shadow: 0 0 15px var(--neon-red);
+            animation: pulseGlow 0.5s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%,100% { box-shadow: 0 0 15px var(--neon-cyan); }
+            50% { box-shadow: 0 0 30px var(--neon-cyan); }
+        }
+
+        .btn-group {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .game-btn {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            background: var(--card-bg);
+            backdrop-filter: blur(8px);
+            color: #e0d6ff;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(95deg, var(--neon-purple), var(--neon-pink));
+            color: white;
+            box-shadow: 0 5px 15px rgba(138, 43, 226, 0.5);
+            border: none;
+        }
+
+        .btn-music {
+            background: rgba(0, 245, 255, 0.2);
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+
+        .btn-danger {
+            background: rgba(255, 71, 87, 0.2);
+            border: 1px solid var(--neon-red);
+            color: var(--neon-red);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(12px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+
+        .modal.show { display: flex; }
+
+        .modal-box {
+            background: linear-gradient(145deg, #1f0d3a, #0a041c);
+            border: 2px solid transparent;
+            border-radius: 32px;
+            padding: 32px 24px;
+            width: 85%;
+            max-width: 360px;
+            text-align: center;
+            position: relative;
+        }
+
+        .modal-box::before {
+            content: '';
+            position: absolute;
+            top:0;left:0;right:0;bottom:0;
+            border-radius: 32px;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink), var(--neon-purple));
+            background-size: 400% 400%;
+            animation: borderFlow 3s infinite;
+            z-index: -1;
+            margin: -2px;
+        }
+
+        .modal-title {
+            font-size: 34px;
+            font-weight: 900;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 15px;
+        }
+
+        .modal-desc {
+            color: #cbbdff;
+            font-size: 16px;
+            margin: 16px 0;
+        }
+
+        .modal-btn {
+            width: 100%;
+            padding: 14px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .btn-ad {
+            background: linear-gradient(90deg, var(--neon-purple), var(--neon-pink));
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(90deg, var(--neon-green), #10ac84);
+            color: white;
+        }
+
+        .btn-close {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid #aaa;
+            color: #ddd;
+        }
+
+        .flash-overlay {
+            position: fixed;
+            top:0;left:0;width:100%;height:100%;
+            background: rgba(255,255,255,0.8);
+            z-index: 1000;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        .flash-overlay.active {
+            animation: flash 0.3s ease-out;
+        }
+
+        @keyframes flash {
+            0%{opacity:0} 50%{opacity:0.8} 100%{opacity:0}
+        }
+
+        .loading-screen {
+            position: fixed;
+            top:0;left:0;width:100%;height:100%;
+            background: var(--dark-bg);
+            z-index: 20000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particleCanvas"></canvas>
+    <div class="neon-overlay"></div>
+    <div class="flash-overlay" id="flashOverlay"></div>
+    <div class="loading-screen" id="loadingScreen">
+        <h1 class="game-title" style="font-size:36px;">霓虹三消·地狱终章</h1>
+        <div class="level-progress" style="width:80%; max-width:300px;">
+            <div class="progress-bar" id="loadingProgress" style="width:0%"></div>
+        </div>
+        <p class="mission-title">加载资源中...</p>
+    </div>
+
+    <div class="game-container">
+        <div class="level-header">
+            <h1 class="game-title">✨霓虹三消✨</h1>
+            <div class="level-info">
+                <div class="level-text" id="levelText">地狱关卡 · 1</div>
+                <div class="level-progress">
+                    <div class="progress-bar" id="progressBar" style="width: 10%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mission-panel">
+            <div class="mission-title">🎯 通关条件（必须全部完成）</div>
+            <div class="mission-list" id="missionList"></div>
+        </div>
+
+        <div class="data-panel">
+            <div class="data-card"><div class="data-label">🎯 分数</div><div class="data-value score" id="scoreText">0</div></div>
+            <div class="data-card"><div class="data-label">⚡ 剩余步数</div><div class="data-value step" id="stepText">30</div></div>
+            <div class="data-card"><div class="data-label">🔥 连击</div><div class="data-value combo" id="comboText">0</div></div>
+        </div>
+
+        <div class="board-wrapper">
+            <div id="gameBoard"></div>
+        </div>
+
+        <div class="btn-group">
+            <button class="game-btn btn-danger" id="restartBtn">🔄 重开本局</button>
+            <button class="game-btn btn-primary" id="addStepBtn">🎬 广告+5步</button>
+            <button class="game-btn btn-music" id="musicToggleBtn">🔇 音乐 OFF</button>
+        </div>
+        <p class="game-tip" style="font-size:11px; color:#aa9eff;">✨ 点击相邻宝石交换，3消以上 | 无效交换扣1步，3次直接失败 ✨</p>
+    </div>
+
+    <!-- 弹窗结构 -->
+    <div class="modal" id="stepOutModal"><div class="modal-box"><h2 class="modal-title">步数耗尽</h2><p class="modal-desc">当前分数：<span id="currentScoreText">0</span></p><button class="modal-btn btn-ad" id="modalAddStepBtn">📺 看广告 +5步</button><button class="modal-btn btn-close" id="modalCloseBtn">本局结束</button></div></div>
+    <div class="modal" id="failModal"><div class="modal-box"><h2 class="modal-title" style="color:var(--neon-red);">挑战失败</h2><p class="modal-desc">未完成通关条件</p><div class="modal-data" id="failData"></div><button class="modal-btn btn-primary" id="failRestartBtn">🔄 重新挑战</button><button class="modal-btn btn-close" id="failBackBtn">返回关卡</button></div></div>
+    <div class="modal" id="levelCompleteModal"><div class="modal-box"><h2 class="modal-title">关卡通关</h2><p class="modal-desc" style="color:var(--neon-green);">🎉 完成所有挑战！</p><div class="modal-data" id="completeData"></div><button class="modal-btn btn-success" id="nextLevelBtn">➡️ 下一关</button><button class="modal-btn btn-close" id="completeRestartBtn">🔄 重玩</button></div></div>
+    <div class="modal" id="finalCompleteModal"><div class="modal-box"><h2 class="modal-title">终极通关</h2><p class="modal-desc">🏆 三消之神！</p><div class="modal-data" id="finalData"></div><button class="modal-btn btn-primary" id="finalRestartBtn">🔄 重新征程</button></div></div>
+
+    <script>
+        (function(){
+            "use strict";
+
+            // ======================= 配置 =======================
+            const BOARD_SIZE = 7;
+            const MAX_LEVEL = 10;
+            const BASE_SCORE = 10;
+            const COMBO_MULTIPLE = 1.3;
+            const MAX_INVALID_SWAP = 3;
+
+            const GEM_ICONS = ['💎', '🔮', '💜', '⭐', '🔥', '⚡', '🌈'];
+            const GEM_NAMES = ['钻石', '紫晶', '紫心', '星星', '火焰', '闪电', '彩虹'];
+
+            const LEVEL_CONFIG = [
+                { level:1, steps:30, targetScore:50000, targetGems:[0,3], targetGemCount:30, superMatch:2, superMatchMin:4, maxCombo:5, lockCount:2, bombInterval:999 },
+                { level:2, steps:28, targetScore:80000, targetGems:[1,4], targetGemCount:35, superMatch:3, superMatchMin:4, maxCombo:6, lockCount:3, bombInterval:999 },
+                { level:3, steps:26, targetScore:120000, targetGems:[2,5], targetGemCount:40, superMatch:2, superMatchMin:5, maxCombo:7, lockCount:4, bombInterval:10 },
+                { level:4, steps:25, targetScore:180000, targetGems:[6,0], targetGemCount:45, superMatch:3, superMatchMin:5, maxCombo:8, lockCount:5, bombInterval:9 },
+                { level:5, steps:24, targetScore:250000, targetGems:[0,1,2,3,4,5,6], targetGemCount:30, superMatch:4, superMatchMin:5, maxCombo:9, lockCount:6, bombInterval:8 },
+                { level:6, steps:23, targetScore:350000, targetGems:[1,3,5], targetGemCount:50, superMatch:2, superMatchMin:6, maxCombo:10, lockCount:7, bombInterval:8 },
+                { level:7, steps:22, targetScore:500000, targetGems:[0,2,4,6], targetGemCount:50, superMatch:3, superMatchMin:6, maxCombo:10, lockCount:8, bombInterval:7 },
+                { level:8, steps:21, targetScore:700000, targetGems:[0,1,2,3,4,5,6], targetGemCount:40, superMatch:4, superMatchMin:6, maxCombo:11, lockCount:9, bombInterval:7 },
+                { level:9, steps:20, targetScore:850000, targetGems:[0,1,2,3,4,5,6], targetGemCount:50, superMatch:5, superMatchMin:6, maxCombo:11, lockCount:10, bombInterval:6 },
+                { level:10, steps:20, targetScore:1000000, targetGems:[0,1,2,3,4,5,6], targetGemCount:60, superMatch:8, superMatchMin:6, maxCombo:12, lockCount:12, bombInterval:5 },
+            ];
+
+            // ======================= 全局状态 =======================
+            let currentLevel = 1;
+            let board = [];
+            let score = 0;
+            let steps = 0;
+            let adUsedCount = 0;
+            let selectedCell = null;
+            let isAnimating = false;
+            let gameOver = false;
+            let comboCount = 0;
+            let maxComboCount = 0;
+            let gemEliminateCount = Array(GEM_ICONS.length).fill(0);
+            let superMatchCount = 0;
+            let invalidSwapCount = 0;
+            let bombCountdown = 0;
+            let levelAdUsed = false;
+
+            // DOM 元素
+            const gameBoardEl = document.getElementById('gameBoard');
+            const scoreText = document.getElementById('scoreText');
+            const stepText = document.getElementById('stepText');
+            const comboText = document.getElementById('comboText');
+            const levelText = document.getElementById('levelText');
+            const progressBar = document.getElementById('progressBar');
+            const missionList = document.getElementById('missionList');
+            const flashOverlay = document.getElementById('flashOverlay');
+            const loadingScreen = document.getElementById('loadingScreen');
+            const loadingProgress = document.getElementById('loadingProgress');
+
+            const stepOutModal = document.getElementById('stepOutModal');
+            const failModal = document.getElementById('failModal');
+            const levelCompleteModal = document.getElementById('levelCompleteModal');
+            const finalCompleteModal = document.getElementById('finalCompleteModal');
+            const currentScoreText = document.getElementById('currentScoreText');
+            const failData = document.getElementById('failData');
+            const completeData = document.getElementById('completeData');
+            const finalData = document.getElementById('finalData');
+
+            // 工具函数
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            const showModal = el => el.classList.add('show');
+            const hideModal = el => el.classList.remove('show');
+            const animateNumber = (el, target, dur=300) => {
+                const start = performance.now();
+                const from = parseInt(el.textContent) || 0;
+                const diff = target - from;
+                const update = now => {
+                    const p = Math.min((now - start) / dur, 1);
+                    el.textContent = Math.floor(from + diff * (1 - Math.pow(1-p,3)));
+                    if(p < 1) requestAnimationFrame(update);
+                };
+                requestAnimationFrame(update);
+            };
+            const triggerFlash = () => {
+                flashOverlay.classList.remove('active');
+                void flashOverlay.offsetWidth;
+                flashOverlay.classList.add('active');
+            };
+
+            // ======================= 粒子背景 =======================
+            const canvas = document.getElementById('particleCanvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [], audioData = 0;
+            function resizeCanvas(){ canvas.width = innerWidth; canvas.height = innerHeight; initParticles(); }
+            function initParticles(){
+                particles = [];
+                const count = Math.floor((canvas.width*canvas.height)/15000);
+                for(let i=0;i<count;i++) particles.push({
+                    x:Math.random()*canvas.width, y:Math.random()*canvas.height,
+                    size:Math.random()*3+1, speedX:(Math.random()-0.5)*0.5, speedY:(Math.random()-0.5)*0.5,
+                    color:`hsl(${Math.random()*60+240},100%,70%)`, glow:Math.random()*10+5
+                });
+            }
+            function animateParticles(){
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                const spd = 0.5 + audioData*0.5, sz = 1 + audioData*3;
+                particles.forEach(p => {
+                    p.x += p.speedX*spd; p.y += p.speedY*spd;
+                    if(p.x<0||p.x>canvas.width) p.speedX*=-1;
+                    if(p.y<0||p.y>canvas.height) p.speedY*=-1;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size+sz, 0, Math.PI*2);
+                    ctx.fillStyle = p.color;
+                    ctx.fill();
+                    ctx.shadowBlur = p.glow + audioData*20;
+                    ctx.shadowColor = p.color;
+                });
+                ctx.shadowBlur = 0;
+                requestAnimationFrame(animateParticles);
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            animateParticles();
+
+            // ======================= 音频系统 =======================
+            let audioCtx=null, bgmSource=null, bgmGain=null, analyser=null, musicEnabled=false;
+            function initAudio(){
+                if(audioCtx) return;
+                try{
+                    audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+                    bgmGain = audioCtx.createGain(); bgmGain.gain.value=0.4;
+                    analyser = audioCtx.createAnalyser(); analyser.fftSize=256;
+                    bgmGain.connect(analyser); analyser.connect(audioCtx.destination);
+                    startVisual();
+                }catch(e){}
+            }
+            function startVisual(){
+                if(!analyser) return;
+                const arr = new Uint8Array(analyser.frequencyBinCount);
+                const update = () => {
+                    if(!musicEnabled||!analyser) { audioData=0; requestAnimationFrame(update); return; }
+                    analyser.getByteFrequencyData(arr);
+                    let sum=0; for(let i=0;i<20;i++) sum+=arr[i];
+                    audioData = Math.min(sum/20/255, 1);
+                    requestAnimationFrame(update);
+                }; update();
+            }
+            async function generateBGM(type){
+                if(!audioCtx) return;
+                if(bgmSource){ try{bgmSource.stop();}catch(e){} bgmSource=null; }
+                const dur = type==='game'?8:10;
+                const buf = audioCtx.createBuffer(2, audioCtx.sampleRate*dur, audioCtx.sampleRate);
+                const l = buf.getChannelData(0), r = buf.getChannelData(1);
+                const notes = type==='game'?[261.63,329.63,392,523.25,311.13,392,466.16,523.25]:[220,261.63,329.63,349.23];
+                const noteDur = type==='game'?0.4:0.6;
+                for(let i=0;i<l.length;i++){
+                    const t = i/audioCtx.sampleRate;
+                    const idx = Math.floor(t/noteDur)%notes.length;
+                    const f = notes[idx];
+                    const phase = (t%noteDur)/noteDur;
+                    let env=1; if(phase<0.05) env=phase/0.05; else if(phase>0.8) env=(1-phase)/0.2;
+                    const wave = Math.sin(2*Math.PI*f*t)*0.6 + Math.sin(2*Math.PI*f*1.99*t)*0.3;
+                    const bass = Math.sin(2*Math.PI*(f/2)*t)*0.15;
+                    l[i] = r[i] = (wave*env+bass)*0.65;
+                }
+                bgmSource = audioCtx.createBufferSource();
+                bgmSource.buffer = buf; bgmSource.loop = true;
+                bgmSource.connect(bgmGain); bgmSource.start();
+            }
+            function playSound(type, pan=0){
+                if(!audioCtx||!musicEnabled||audioCtx.state==='suspended') return;
+                const cfg = {
+                    select:[440,'sine',0.1,0.2], swapSuccess:[660,'sine',0.15,0.25], swapFail:[220,'sawtooth',0.2,0.2],
+                    match3:[880,'sine',0.3,0.3], match4:[1100,'sine',0.35,0.35], match5:[1320,'sine',0.4,0.4],
+                    comboUp:[[880,1100,1320],'sine',0.3,0.3], bombWarn:[220,'sawtooth',0.5,0.3],
+                    unlock:[660,'sine',0.25,0.25], button:[330,'sine',0.1,0.15],
+                    levelComplete:[[440,550,660,880,1100],'sine',0.8,0.4], gameFail:[[330,220,110],'sine',0.6,0.3]
+                };
+                const s = cfg[type]; if(!s) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                const panNode = audioCtx.createStereoPanner();
+                panNode.pan.value = pan;
+                osc.type = s[1]; gain.gain.value = s[3];
+                osc.connect(panNode); panNode.connect(gain); gain.connect(audioCtx.destination);
+                if(Array.isArray(s[0])){
+                    const step = s[2]/s[0].length;
+                    s[0].forEach((f,i)=> osc.frequency.setValueAtTime(f, audioCtx.currentTime + i*step));
+                    osc.start(); gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime+s[2]);
+                    osc.stop(audioCtx.currentTime+s[2]);
+                }else{
+                    osc.frequency.value = s[0]; osc.start();
+                    gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime+s[2]);
+                    osc.stop(audioCtx.currentTime+s[2]);
+                }
+            }
+            async function toggleMusic(){
+                initAudio(); if(!audioCtx) return;
+                if(audioCtx.state==='suspended') await audioCtx.resume();
+                musicEnabled = !musicEnabled;
+                document.getElementById('musicToggleBtn').innerHTML = musicEnabled ? '🎵 音乐 ON' : '🔇 音乐 OFF';
+                if(musicEnabled) await generateBGM('game');
+                else if(bgmSource){ try{bgmSource.stop();}catch(e){} bgmSource=null; }
+            }
+
+            // ======================= 广告模拟 =======================
+            function playAd(cb){
+                if(levelAdUsed){ alert('本关广告次数已用完'); return; }
+                alert('✨ 广告播放完成，获得+5步！(演示模式)');
+                levelAdUsed = true; adUsedCount++;
+                document.getElementById('addStepBtn').disabled = true;
+                document.getElementById('modalAddStepBtn').disabled = true;
+                cb?.();
+            }
+
+            // ======================= 核心逻辑 =======================
+            function getConfig(){ return LEVEL_CONFIG.find(l=>l.level===currentLevel)||LEVEL_CONFIG[0]; }
+            function initBoard(){
+                const cfg = getConfig();
+                board = Array(BOARD_SIZE).fill().map((_,y)=>Array(BOARD_SIZE).fill().map((_,x)=>({
+                    x,y,type:0, matched:false, toRemove:false, locked:false, isBomb:false, bombCountdown:0
+                })));
+                // 无三连生成
+                for(let y=0;y<BOARD_SIZE;y++) for(let x=0;x<BOARD_SIZE;x++){
+                    let ok=false, t;
+                    while(!ok){
+                        t = Math.floor(Math.random()*GEM_ICONS.length);
+                        const h = x>=2 && board[y][x-1].type===t && board[y][x-2].type===t;
+                        const v = y>=2 && board[y-1][x].type===t && board[y-2][x].type===t;
+                        ok = !h && !v;
+                    }
+                    board[y][x].type = t;
+                }
+                // 锁定宝石
+                let placed=0;
+                while(placed<cfg.lockCount){
+                    const x=Math.floor(Math.random()*BOARD_SIZE), y=Math.floor(Math.random()*BOARD_SIZE);
+                    if(!board[y][x].locked){ board[y][x].locked=true; placed++; }
+                }
+                bombCountdown = cfg.bombInterval;
+                renderBoard();
+            }
+            function renderBoard(){
+                gameBoardEl.innerHTML = '';
+                for(let y=0;y<BOARD_SIZE;y++) for(let x=0;x<BOARD_SIZE;x++){
+                    const cell = board[y][x];
+                    const el = document.createElement('div');
+                    el.className = 'cell';
+                    if(selectedCell?.x===x&&selectedCell?.y===y) el.classList.add('selected');
+                    if(cell.locked) el.classList.add('locked'), el.textContent='🔒';
+                    else if(cell.isBomb) el.classList.add('bomb'), el.textContent=`💣${cell.bombCountdown}`;
+                    else el.textContent = GEM_ICONS[cell.type]||'💎';
+                    el.dataset.x=x; el.dataset.y=y;
+                    el.addEventListener('pointerdown', ()=>handleCellClick(x,y));
+                    gameBoardEl.appendChild(el);
+                }
+                animateNumber(scoreText, Math.floor(score));
+                animateNumber(stepText, steps);
+                animateNumber(comboText, comboCount);
+                updateMissionPanel();
+                updateProgress();
+            }
+            function updateMissionPanel(){
+                const cfg = getConfig();
+                const items = [
+                    {id:'score', icon:'🎯', text:`分数 ${cfg.targetScore.toLocaleString()}`, done: score>=cfg.targetScore},
+                    {id:'gem', icon:cfg.targetGems.map(i=>GEM_ICONS[i]).join(''), text:`消除 ${cfg.targetGems.map(i=>GEM_NAMES[i]).join('/')} 各${cfg.targetGemCount}`, done: cfg.targetGems.every(i=>gemEliminateCount[i]>=cfg.targetGemCount)},
+                    {id:'super', icon:'💥', text:`${cfg.superMatch}次${cfg.superMatchMin}连以上`, done: superMatchCount>=cfg.superMatch},
+                    {id:'combo', icon:'🔥', text:`最高连击 ${cfg.maxCombo}`, done: maxComboCount>=cfg.maxCombo}
+                ];
+                missionList.innerHTML = items.map(m=>`<div class="mission-item ${m.done?'completed':''}"><span class="mission-icon">${m.icon}</span><span>${m.text}</span></div>`).join('');
+            }
+            function updateProgress(){
+                const cfg = getConfig();
+                let done = 0;
+                if(score>=cfg.targetScore) done++;
+                if(cfg.targetGems.every(i=>gemEliminateCount[i]>=cfg.targetGemCount)) done++;
+                if(superMatchCount>=cfg.superMatch) done++;
+                if(maxComboCount>=cfg.maxCombo) done++;
+                progressBar.style.width = `${done/4*100}%`;
+                levelText.textContent = `地狱关卡 · ${currentLevel}`;
+            }
+            function checkLevelComplete(){
+                const cfg = getConfig();
+                if(score>=cfg.targetScore && cfg.targetGems.every(i=>gemEliminateCount[i]>=cfg.targetGemCount) && superMatchCount>=cfg.superMatch && maxComboCount>=cfg.maxCombo){
+                    playSound('levelComplete');
+                    if(currentLevel===MAX_LEVEL) showFinalWin();
+                    else showLevelWin();
+                    return true;
+                }
+                return false;
+            }
+            function showLevelWin(){
+                const cfg = getConfig();
+                completeData.innerHTML = `<div class="data-row"><span>分数</span><span class="value">${Math.floor(score)}</span></div><div class="data-row"><span>剩余步数</span><span class="value">${steps}</span></div>`;
+                showModal(levelCompleteModal);
+            }
+            function showFinalWin(){
+                finalData.innerHTML = `<div class="data-row"><span>总分数</span><span class="value">${Math.floor(score)}</span></div><div class="data-row"><span>通关！</span><span class="value">🏆</span></div>`;
+                showModal(finalCompleteModal);
+            }
+            function findMatches(){
+                const matches = [];
+                for(let y=0;y<BOARD_SIZE;y++) for(let x=0;x<BOARD_SIZE-2;x++){
+                    const t = board[y][x].type; if(t===null) continue;
+                    let len=1; while(x+len<BOARD_SIZE && board[y][x+len].type===t) len++;
+                    if(len>=3) for(let i=0;i<len;i++) matches.push({x:x+i, y});
+                    x+=len-1;
+                }
+                for(let x=0;x<BOARD_SIZE;x++) for(let y=0;y<BOARD_SIZE-2;y++){
+                    const t = board[y][x].type; if(t===null) continue;
+                    let len=1; while(y+len<BOARD_SIZE && board[y+len][x].type===t) len++;
+                    if(len>=3) for(let i=0;i<len;i++) matches.push({x, y:y+i});
+                    y+=len-1;
+                }
+                return matches.filter((v,i,a)=>a.findIndex(t=>t.x===v.x&&t.y===v.y)===i);
+            }
+            async function processMatches(){
+                let anyEliminated = false;
+                let loopCount = 0;
+                while(true){
+                    const matches = findMatches();
+                    if(matches.length===0) break;
+                    anyEliminated = true;
+                    // 标记消除
+                    matches.forEach(m=>{ board[m.y][m.x].toRemove = true; });
+                    // 统计连击
+                    comboCount++; if(comboCount>maxComboCount) maxComboCount=comboCount;
+                    playSound(comboCount>1?'comboUp':(matches.length>=5?'match5':(matches.length>=4?'match4':'match3')));
+                    // 计算分数并累加消除计数
+                    let base = matches.length * BASE_SCORE * Math.pow(COMBO_MULTIPLE, comboCount-1);
+                    score += base;
+                    matches.forEach(m=>{ gemEliminateCount[board[m.y][m.x].type]++; });
+                    // 检查超级消除次数
+                    if(matches.length>=getConfig().superMatchMin) superMatchCount++;
+                    // 解锁相邻锁定宝石
+                    matches.forEach(m=>{
+                        for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+                            const nx=m.x+dx, ny=m.y+dy;
+                            if(nx>=0&&nx<BOARD_SIZE&&ny>=0&&ny<BOARD_SIZE && board[ny][nx].locked){
+                                board[ny][nx].locked = false; playSound('unlock');
+                            }
+                        }
+                    });
+                    renderBoard();
+                    await wait(200);
+                    // 重力下落
+                    for(let x=0;x<BOARD_SIZE;x++){
+                        for(let y=BOARD_SIZE-1;y>=0;y--){
+                            if(board[y][x].toRemove){
+                                for(let k=y;k>0;k--) board[k][x] = {...board[k-1][x], y:k};
+                                board[0][x] = {x, y:0, type:Math.floor(Math.random()*GEM_ICONS.length), matched:false, toRemove:false, locked:false, isBomb:false, bombCountdown:0};
+                            }
+                        }
+                    }
+                    // 清除标记
+                    for(let y=0;y<BOARD_SIZE;y++) for(let x=0;x<BOARD_SIZE;x++) board[y][x].toRemove = false;
+                    renderBoard();
+                    await wait(150);
+                    loopCount++;
+                }
+                if(!anyEliminated) comboCount = 0;
+                else triggerFlash();
+                renderBoard();
+                return anyEliminated;
+            }
+            async function handleCellClick(x,y){
+                if(isAnimating||gameOver) return;
+                const cell = board[y][x];
+                if(cell.locked){ playSound('swapFail'); return; }
+                if(selectedCell){
+                    if(selectedCell.x===x&&selectedCell.y===y){ selectedCell=null; renderBoard(); return; }
+                    const dx=Math.abs(selectedCell.x-x), dy=Math.abs(selectedCell.y-y);
+                    if(dx+dy!==1){ playSound('swapFail'); selectedCell=null; renderBoard(); return; }
+                    // 交换
+                    isAnimating = true;
+                    const a=board[selectedCell.y][selectedCell.x], b=board[y][x];
+                    if(a.locked||b.locked){ playSound('swapFail'); selectedCell=null; isAnimating=false; renderBoard(); return; }
+                    [a.type, b.type] = [b.type, a.type];
+                    renderBoard();
+                    playSound('select');
+                    await wait(100);
+                    const hasMatch = (await processMatches());
+                    if(!hasMatch){
+                        // 无效交换
+                        [a.type, b.type] = [b.type, a.type];
+                        renderBoard();
+                        playSound('swapFail');
+                        invalidSwapCount++;
+                        steps--;
+                        if(invalidSwapCount>=MAX_INVALID_SWAP){ gameOver=true; showFail('连续无效交换过多'); }
+                        else if(steps<=0){ gameOver=true; showStepOut(); }
+                    }else{
+                        // 有效交换
+                        invalidSwapCount = 0;
+                        steps--;
+                        playSound('swapSuccess');
+                        // 炸弹机制简化
+                        if(getConfig().bombInterval<999){
+                            bombCountdown--;
+                            if(bombCountdown<=0){
+                                // 随机生成炸弹
+                                let placed=0;
+                                while(placed<2){
+                                    const rx=Math.floor(Math.random()*BOARD_SIZE), ry=Math.floor(Math.random()*BOARD_SIZE);
+                                    if(!board[ry][rx].locked&&!board[ry][rx].isBomb){
+                                        board[ry][rx].isBomb=true; board[ry][rx].bombCountdown=3; placed++;
+                                    }
+                                }
+                                bombCountdown=getConfig().bombInterval;
+                                playSound('bombWarn');
+                            }
+                            // 倒计时减少并爆炸
+                            for(let yy=0;yy<BOARD_SIZE;yy++) for(let xx=0;xx<BOARD_SIZE;xx++) if(board[yy][xx].isBomb){
+                                board[yy][xx].bombCountdown--;
+                                if(board[yy][xx].bombCountdown<=0){
+                                    // 爆炸消除周围
+                                    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+                                        const nx=xx+dx, ny=yy+dy;
+                                        if(nx>=0&&nx<BOARD_SIZE&&ny>=0&&ny<BOARD_SIZE) board[ny][nx].toRemove=true;
+                                    }
+                                    board[yy][xx].isBomb=false;
+                                }
+                            }
+                        }
+                        if(steps<=0){ gameOver=true; showStepOut(); }
+                    }
+                    selectedCell = null;
+                    renderBoard();
+                    updateMissionPanel();
+                    updateProgress();
+                    if(!gameOver) checkLevelComplete();
+                    isAnimating = false;
+                }else{
+                    selectedCell = {x,y};
+                    playSound('select');
+                    renderBoard();
+                }
+            }
+            function showStepOut(){
+                currentScoreText.textContent = Math.floor(score);
+                showModal(stepOutModal);
+            }
+            function showFail(reason){
+                failData.innerHTML = `<div class="data-row"><span>原因</span><span class="value">${reason||'任务失败'}</span></div><div class="data-row"><span>分数</span><span class="value">${Math.floor(score)}</span></div>`;
+                showModal(failModal);
+                playSound('gameFail');
+            }
+            function resetLevel(){
+                hideModal(stepOutModal); hideModal(failModal); hideModal(levelCompleteModal); hideModal(finalCompleteModal);
+                const cfg = getConfig();
+                steps = cfg.steps;
+                score = 0; comboCount=0; maxComboCount=0; superMatchCount=0; invalidSwapCount=0;
+                gemEliminateCount = Array(GEM_ICONS.length).fill(0);
+                levelAdUsed = false; adUsedCount=0;
+                gameOver = false; selectedCell=null; isAnimating=false;
+                document.getElementById('addStepBtn').disabled = false;
+                document.getElementById('modalAddStepBtn').disabled = false;
+                initBoard();
+                renderBoard();
+                updateMissionPanel();
+                updateProgress();
+            }
+            function nextLevel(){
+                if(currentLevel<MAX_LEVEL) currentLevel++;
+                resetLevel();
+            }
+
+            // 事件绑定
+            document.getElementById('restartBtn').addEventListener('click', ()=>{ playSound('button'); resetLevel(); });
+            document.getElementById('addStepBtn').addEventListener('click', ()=>{
+                playSound('button');
+                if(!levelAdUsed) playAd(()=>{ steps+=5; animateNumber(stepText, steps); playSound('unlock'); });
+            });
+            document.getElementById('musicToggleBtn').addEventListener('click', toggleMusic);
+            document.getElementById('modalAddStepBtn').addEventListener('click', ()=>{
+                if(!levelAdUsed) playAd(()=>{ steps+=5; animateNumber(stepText, steps); hideModal(stepOutModal); gameOver=false; });
+            });
+            document.getElementById('modalCloseBtn').addEventListener('click', ()=>{ hideModal(stepOutModal); showFail('步数耗尽'); });
+            document.getElementById('failRestartBtn').addEventListener('click', ()=>{ hideModal(failModal); resetLevel(); });
+            document.getElementById('failBackBtn').addEventListener('click', ()=> hideModal(failModal));
+            document.getElementById('nextLevelBtn').addEventListener('click', ()=>{ hideModal(levelCompleteModal); nextLevel(); });
+            document.getElementById('completeRestartBtn').addEventListener('click', ()=>{ hideModal(levelCompleteModal); resetLevel(); });
+            document.getElementById('finalRestartBtn').addEventListener('click', ()=>{ currentLevel=1; hideModal(finalCompleteModal); resetLevel(); });
+
+            // 启动
+            window.addEventListener('load', ()=>{
+                let prog=0;
+                const int = setInterval(()=>{
+                    prog+=10; loadingProgress.style.width=prog+'%';
+                    if(prog>=100){ clearInterval(int); loadingScreen.style.display='none'; resetLevel(); }
+                },50);
+            });
+        })();
+    </script>
+</body>
+</html>
